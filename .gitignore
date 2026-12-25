@@ -14,6 +14,8 @@ Builds/**/pre_build/
 *~
 .DS_Store
 Thumbs.db
+build-cmake/
+build/
 
 # SoundFont binary files (if placed in project directory)
 *.sf2

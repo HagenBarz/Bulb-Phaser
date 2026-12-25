@@ -1,0 +1,143 @@
+name: Build
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to assign this build to (e.g. v1.0.1) — leave empty for a regular CI build'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            platform: linux-x86_64
+            archive_ext: tar.gz
+            formats: VST3 LV2 Standalone
+          - os: windows-latest
+            platform: windows-x86_64
+            archive_ext: zip
+            formats: VST3 LV2 Standalone
+          - os: macos-latest
+            platform: macos-universal
+            archive_ext: tar.gz
+            formats: AU VST3 LV2 Standalone
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Resolve version
+        id: ver
+        shell: bash
+        run: |
+          RAW="${{ inputs.version }}"
+          if [[ -z "$RAW" && "${{ github.ref_type }}" == "tag" ]]; then
+            RAW="${{ github.ref_name }}"
+          fi
+
+          if [[ -n "$RAW" ]]; then
+            CLEAN="${RAW#v}"
+            if [[ ! "$CLEAN" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::Invalid version '$RAW'. Expected format: vMAJOR.MINOR.PATCH (e.g. v1.0.1)"
+              exit 1
+            fi
+            echo "tag=v${CLEAN}" >> "$GITHUB_OUTPUT"
+            echo "cmake_version=${CLEAN}" >> "$GITHUB_OUTPUT"
+            echo "is_release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=dev" >> "$GITHUB_OUTPUT"
+            echo "cmake_version=" >> "$GITHUB_OUTPUT"
+            echo "is_release=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libjack-jackd2-dev ladspa-sdk \
+            libfreetype-dev libfontconfig1-dev libx11-dev libxcomposite-dev \
+            libxcursor-dev libxext-dev libxi-dev libxinerama-dev libxrandr-dev \
+            libxrender-dev libglu1-mesa-dev mesa-common-dev
+
+      - name: Configure
+        shell: bash
+        run: |
+          CMAKE_ARGS=(-S . -B build -DCMAKE_BUILD_TYPE=Release)
+          if [[ -n "${{ steps.ver.outputs.cmake_version }}" ]]; then
+            CMAKE_ARGS+=("-DBULBPHASER_VERSION=${{ steps.ver.outputs.cmake_version }}")
+          fi
+          cmake "${CMAKE_ARGS[@]}"
+
+      - name: Build
+        run: cmake --build build --config Release --parallel 4
+
+      # tar preserves executable permissions on Linux/macOS; zip is used on Windows
+      - name: Package
+        shell: bash
+        working-directory: build/BulbPhaser_artefacts/Release
+        run: |
+          BASE="Bulb-Phaser-${{ steps.ver.outputs.tag }}-${{ matrix.platform }}"
+          ARCHIVE="${BASE}.${{ matrix.archive_ext }}"
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+
+          if [[ "${{ matrix.archive_ext }}" == "zip" ]]; then
+            cmake -E tar cf "$GITHUB_WORKSPACE/dist/${ARCHIVE}" --format=zip ${{ matrix.formats }}
+          else
+            cmake -E tar czf "$GITHUB_WORKSPACE/dist/${ARCHIVE}" ${{ matrix.formats }}
+          fi
+
+          if [[ "${{ runner.os }}" == "Linux" ]]; then
+            (cd "$GITHUB_WORKSPACE/dist" && sha256sum "${ARCHIVE}" > "${BASE}.sha256")
+          fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Bulb-Phaser-${{ steps.ver.outputs.tag }}-${{ matrix.platform }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: Assign build to release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.version != ''
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          path: release-artifacts
+          merge-multiple: true
+
+      - name: Upload to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RAW="${{ inputs.version }}"
+          if [[ -z "$RAW" ]]; then
+            RAW="${{ github.ref_name }}"
+          fi
+          TAG="v${RAW#v}"
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-artifacts/* --clobber
+          else
+            gh release create "$TAG" release-artifacts/* \
+              --target "${{ github.sha }}" \
+              --title "Bulb Phaser ${TAG}" \
+              --generate-notes
+          fi

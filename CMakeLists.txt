@@ -10,7 +10,8 @@ if(APPLE)
     endif()
 endif()
 
-project(BulbPhaser VERSION 1.0.0 LANGUAGES C CXX)
+set(BULBPHASER_VERSION "1.0.0" CACHE STRING "Plugin version (major.minor.patch)")
+project(BulbPhaser VERSION ${BULBPHASER_VERSION} LANGUAGES C CXX)
 
 if(UNIX AND CMAKE_BINARY_DIR MATCHES "'")
     message(FATAL_ERROR
@@ -24,6 +25,9 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+set(CMAKE_C_VISIBILITY_PRESET hidden)
+set(CMAKE_CXX_VISIBILITY_PRESET hidden)
+set(CMAKE_VISIBILITY_INLINES_HIDDEN ON)
 
 # ---------------------------------------------------------------------------
 # Optimisations – aggressive like the Makefile, but CI-friendly
@@ -36,17 +40,6 @@ if(BULBPHASER_AGGRESSIVE_OPT AND NOT MSVC)
     set(CMAKE_CXX_FLAGS_RELEASE        "-O3 -DNDEBUG" CACHE STRING "" FORCE)
     set(CMAKE_C_FLAGS_RELWITHDEBINFO   "-O3 -g -DNDEBUG" CACHE STRING "" FORCE)
     set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "-O3 -g -DNDEBUG" CACHE STRING "" FORCE)
-
-    # LTO only in Release / RelWithDebInfo
-    set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
-    set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELWITHDEBINFO ON)
-
-    add_compile_options(-fvisibility=hidden -fno-math-errno -fno-trapping-math)
-
-    # SSE4.1 only on x86 (not for the macOS Universal Binary)
-    if(NOT APPLE AND CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64")
-        add_compile_options(-msse4.1)
-    endif()
 endif()
 
 # ---------------------------------------------------------------------------
@@ -128,13 +121,23 @@ juce_add_plugin(BulbPhaser
     ${_extra_plugin_args}
 )
 
-juce_generate_juce_header(BulbPhaser)
-
 target_sources(BulbPhaser
     PRIVATE
         Source/PluginProcessor.cpp
         Source/PluginEditor.cpp
 )
+
+if(BULBPHASER_AGGRESSIVE_OPT AND NOT MSVC)
+    target_compile_options(BulbPhaser
+        PRIVATE
+            -fno-math-errno
+            -fno-trapping-math
+    )
+    # SSE4.1 only on x86 (not for the macOS Universal Binary)
+    if(NOT APPLE AND CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64")
+        target_compile_options(BulbPhaser PRIVATE -msse4.1)
+    endif()
+endif()
 
 target_compile_definitions(BulbPhaser
     PUBLIC
@@ -151,6 +154,13 @@ target_link_libraries(BulbPhaser
         juce::juce_dsp
     PUBLIC
         juce::juce_recommended_config_flags
-        juce::juce_recommended_lto_flags
+        $<$<BOOL:${BULBPHASER_AGGRESSIVE_OPT}>:juce::juce_recommended_lto_flags>
         juce::juce_recommended_warning_flags
 )
+
+if(BULBPHASER_AGGRESSIVE_OPT)
+    target_link_options(BulbPhaser
+        PUBLIC
+            $<$<AND:$<CXX_COMPILER_ID:GNU>,$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>>>:-flto=auto>
+    )
+endif()

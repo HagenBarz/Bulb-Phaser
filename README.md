@@ -10,17 +10,31 @@ LDR response, and four all-pass stages – without relying on a digital LFO.
 
 ## Formats
 
-- VST3
-- LV2
+- VST3 (Linux, macOS, Windows)
+- LV2 (Linux, macOS, Windows)
+- AU (macOS)
+- Standalone (Linux, macOS, Windows)
 
 ## Building
 
+### CMake (Recommended, Cross-Platform)
+
 Requirements:
 
-- JUCE (tested with JUCE 9)
-- Linux: GCC/Clang, Make
+- CMake 3.22+
+- A C++17 compiler (GCC/Clang on Linux, Xcode/Clang on macOS, MSVC on Windows)
+- JUCE 9 (fetched automatically via CMake `FetchContent`, or pass a local checkout via `-DJUCE_DIR=/path/to/JUCE`)
 
-Build with the Projucer-generated Makefile:
+Configure and build (Release):
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release --parallel
+```
+
+The built plugins are written to `build/BulbPhaser_artefacts/Release/`. To automatically copy plugins to your user plugin directory after building, add `-DBULBPHASER_COPY_PLUGIN_AFTER_BUILD=ON`.
+
+### Projucer Makefile (Linux)
 
 ```bash
 cd Builds/LinuxMakefile
