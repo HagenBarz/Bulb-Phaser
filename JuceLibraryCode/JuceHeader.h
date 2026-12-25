@@ -43,7 +43,7 @@
 namespace ProjectInfo
 {
     const char* const  projectName    = "Bulb Phaser";
-    const char* const  companyName    = "Hagen Barz";
+    const char* const  companyName    = "Haba the Jut";
     const char* const  versionString  = "1.0";
     const int          versionNumber  = 0x10000;
 }

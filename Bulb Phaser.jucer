@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <JUCERPROJECT id="Nv7t59" name="Bulb Phaser" projectType="audioplug" useAppConfig="0"
-              addUsingNamespaceToJuceHeader="0" jucerFormatVersion="1" companyName="Hagen Barz"
+              addUsingNamespaceToJuceHeader="0" jucerFormatVersion="1" companyName="Haba the Jut"
               companyWebsite="https://hagenbarz.de" companyEmail="mail@hagenbarz.de"
               pluginFormats="buildLV2,buildStandalone,buildVST3" pluginVST3Category="Modulation"
-              pluginCode="UnVi" version="1.0">
+              pluginCode="UnVi" version="1.0" pluginManufacturerCode="HbTJ">
   <MAINGROUP id="x5PrYF" name="Bulb Phaser">
     <GROUP id="{97ABFFF6-BD88-5B35-FDF2-A9B5FCADA012}" name="Source">
       <FILE id="W35h4T" name="PluginProcessor.cpp" compile="1" resource="0"
@@ -34,14 +34,16 @@
     <MODULE id="juce_gui_basics" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
     <MODULE id="juce_gui_extra" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
   </MODULES>
-  <JUCEOPTIONS JUCE_STRICT_REFCOUNTEDPOINTER="1" JUCE_VST3_CAN_REPLACE_VST2="0"/>
+  <JUCEOPTIONS JUCE_USE_CURL="0" JUCE_WEB_BROWSER="0" JUCE_STRICT_REFCOUNTEDPOINTER="1"
+               JUCE_VST3_CAN_REPLACE_VST2="0"/>
   <EXPORTFORMATS>
     <LINUX_MAKE targetFolder="Builds/LinuxMakefile">
       <CONFIGURATIONS>
-        <CONFIGURATION isDebug="0" name="Debug" targetName="Bulb Phaser" vst3BinaryLocation="$(HOME)'/.vst3/Hagen Barz'"
-                       extraLinkerFlags="-flto" linkTimeOptimisation="1" optimisation="3"
-                       lv2BinaryLocation="$(HOME)'/.lv2/Hagen Barz'"/>
-        <CONFIGURATION isDebug="0" name="Release" targetName="Bulb Phaser" vst3BinaryLocation="$(HOME)'/.vst3/Hagen Barz'"
+        <CONFIGURATION isDebug="0" name="Debug" targetName="Bulb Phaser" vst3BinaryLocation="$(HOME)'/.vst3/Haba the Jut'"
+                       extraCompilerFlags="-msse4.1 -fno-math-errno -fno-trapping-math"
+                       extraLinkerFlags="-flto" linkTimeOptimisation="1" optimisation="3"/>
+        <CONFIGURATION isDebug="0" name="Release" targetName="Bulb Phaser" vst3BinaryLocation="$(HOME)'/.vst3/Haba the Jut'"
+                       extraCompilerFlags="-msse4.1 -fno-math-errno -fno-trapping-math"
                        extraLinkerFlags="-flto" linkTimeOptimisation="1"/>
       </CONFIGURATIONS>
       <MODULEPATHS>
