@@ -126,6 +126,7 @@ jobs:
       - name: Upload to GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           RAW="${{ inputs.version }}"
           if [[ -z "$RAW" ]]; then
@@ -133,10 +134,11 @@ jobs:
           fi
           TAG="v${RAW#v}"
 
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" release-artifacts/* --clobber
+          if gh release view "$TAG" --repo "$GH_REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-artifacts/* --repo "$GH_REPO" --clobber
           else
             gh release create "$TAG" release-artifacts/* \
+              --repo "$GH_REPO" \
               --target "${{ github.sha }}" \
               --title "Bulb Phaser ${TAG}" \
               --generate-notes
