@@ -32,7 +32,7 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release --parallel
 ```
 
-The built plugins are written to `build/BulbPhaser_artefacts/Release/`. To automatically copy plugins to your user plugin directory after building, add `-DBULBPHASER_COPY_PLUGIN_AFTER_BUILD=ON`.
+The built plugins are written to `build/BulbPhaser_artefacts/Release/`. To automatically copy plugins to your user plugin directory after building, add `-DPLUGIN_COPY_AFTER_BUILD=ON`.
 
 ### Projucer Makefile (Linux)
 

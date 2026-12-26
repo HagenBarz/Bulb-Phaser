@@ -1,5 +1,16 @@
 name: Build
 
+# ===========================================================================
+# Plugin-specific configuration (ONLY edit these 3 lines for a new plugin)
+# ===========================================================================
+env:
+  TARGET_NAME: BulbPhaser        # Must match PLUGIN_TARGET in CMakeLists.txt
+  ARTIFACT_PREFIX: Bulb-Phaser   # Filename prefix, e.g. Bulb-Phaser
+  RELEASE_TITLE: Bulb Phaser     # Human-readable GitHub Release title
+
+# ===========================================================================
+# Standard portable workflow (identical across all plugins)
+# ===========================================================================
 on:
   push:
     branches:
@@ -59,11 +70,9 @@ jobs:
             fi
             echo "tag=v${CLEAN}" >> "$GITHUB_OUTPUT"
             echo "cmake_version=${CLEAN}" >> "$GITHUB_OUTPUT"
-            echo "is_release=true" >> "$GITHUB_OUTPUT"
           else
             echo "tag=dev" >> "$GITHUB_OUTPUT"
             echo "cmake_version=" >> "$GITHUB_OUTPUT"
-            echo "is_release=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Install Linux dependencies
@@ -80,7 +89,7 @@ jobs:
         run: |
           CMAKE_ARGS=(-S . -B build -DCMAKE_BUILD_TYPE=Release)
           if [[ -n "${{ steps.ver.outputs.cmake_version }}" ]]; then
-            CMAKE_ARGS+=("-DBULBPHASER_VERSION=${{ steps.ver.outputs.cmake_version }}")
+            CMAKE_ARGS+=("-DPLUGIN_VERSION=${{ steps.ver.outputs.cmake_version }}")
           fi
           cmake "${CMAKE_ARGS[@]}"
 
@@ -90,9 +99,9 @@ jobs:
       # tar preserves executable permissions on Linux/macOS; zip is used on Windows
       - name: Package
         shell: bash
-        working-directory: build/BulbPhaser_artefacts/Release
+        working-directory: build/${{ env.TARGET_NAME }}_artefacts/Release
         run: |
-          BASE="Bulb-Phaser-${{ steps.ver.outputs.tag }}-${{ matrix.platform }}"
+          BASE="${{ env.ARTIFACT_PREFIX }}-${{ steps.ver.outputs.tag }}-${{ matrix.platform }}"
           ARCHIVE="${BASE}.${{ matrix.archive_ext }}"
           mkdir -p "$GITHUB_WORKSPACE/dist"
 
@@ -102,13 +111,18 @@ jobs:
             cmake -E tar czf "$GITHUB_WORKSPACE/dist/${ARCHIVE}" ${{ matrix.formats }}
           fi
 
-          if [[ "${{ runner.os }}" == "Linux" ]]; then
-            (cd "$GITHUB_WORKSPACE/dist" && sha256sum "${ARCHIVE}" > "${BASE}.sha256")
-          fi
+          (
+            cd "$GITHUB_WORKSPACE/dist"
+            if command -v sha256sum >/dev/null 2>&1; then
+              sha256sum "${ARCHIVE}" > "${BASE}.sha256"
+            else
+              shasum -a 256 "${ARCHIVE}" > "${BASE}.sha256"
+            fi
+          )
 
       - uses: actions/upload-artifact@v7
         with:
-          name: Bulb-Phaser-${{ steps.ver.outputs.tag }}-${{ matrix.platform }}
+          name: ${{ env.ARTIFACT_PREFIX }}-${{ steps.ver.outputs.tag }}-${{ matrix.platform }}
           path: dist/*
           if-no-files-found: error
 
@@ -140,6 +154,6 @@ jobs:
             gh release create "$TAG" release-artifacts/* \
               --repo "$GH_REPO" \
               --target "${{ github.sha }}" \
-              --title "Bulb Phaser ${TAG}" \
+              --title "${{ env.RELEASE_TITLE }} ${TAG}" \
               --generate-notes
           fi

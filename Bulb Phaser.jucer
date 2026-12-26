@@ -4,7 +4,7 @@
               addUsingNamespaceToJuceHeader="0" jucerFormatVersion="1" companyName="Haba the Jut"
               companyWebsite="https://hagenbarz.de" companyEmail="mail@hagenbarz.de"
               pluginFormats="buildLV2,buildStandalone,buildVST3" pluginVST3Category="Modulation"
-              pluginCode="UnVi" version="1.0" pluginManufacturerCode="HbTJ">
+              pluginCode="UnVi" version="1.0.0" pluginManufacturerCode="HbTJ">
   <MAINGROUP id="x5PrYF" name="Bulb Phaser">
     <GROUP id="{97ABFFF6-BD88-5B35-FDF2-A9B5FCADA012}" name="Source">
       <FILE id="W35h4T" name="PluginProcessor.cpp" compile="1" resource="0"
