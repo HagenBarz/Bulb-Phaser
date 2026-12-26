@@ -3,23 +3,25 @@ cmake_minimum_required(VERSION 3.22)
 # ===========================================================================
 # Plugin-specific configuration (ONLY edit this block for a new plugin)
 # ===========================================================================
-set(PLUGIN_TARGET            "BulbPhaser")
-set(PLUGIN_PRODUCT_NAME      "Bulb Phaser")
-set(PLUGIN_DESCRIPTION       "Bulb Phaser")
-set(PLUGIN_BUNDLE_ID         "com.HabatheJut.BulbPhaser")
-set(PLUGIN_MANUFACTURER_CODE "HbTJ")
-set(PLUGIN_CODE              "UnVi")          # Unique 4-char ID
-set(PLUGIN_VERSION           "1.0.0" CACHE STRING "Plugin version (major.minor.patch)")
+set(PLUGIN_TARGET               "BulbPhaser")
+set(PLUGIN_PRODUCT_NAME         "Bulb Phaser")
+set(PLUGIN_PLUGIN_NAME          "${PLUGIN_PRODUCT_NAME}")
+set(PLUGIN_DESCRIPTION          "Bulb Phaser")
+set(PLUGIN_BUNDLE_ID            "com.HabatheJut.BulbPhaser")
+set(PLUGIN_MANUFACTURER_CODE    "HbTJ")
+set(PLUGIN_CODE                 "UnVi")
+set(PLUGIN_VERSION              "1.0.0" CACHE STRING "Plugin version (major.minor.patch)")
 
-set(PLUGIN_IS_SYNTH          FALSE)
-set(PLUGIN_NEEDS_MIDI_INPUT  FALSE)
-set(PLUGIN_NEEDS_MIDI_OUTPUT FALSE)
-set(PLUGIN_IS_MIDI_EFFECT    FALSE)
-set(PLUGIN_VST3_CATEGORIES   Fx Modulation)
-set(PLUGIN_AU_MAIN_TYPE      kAudioUnitType_Effect)
-set(PLUGIN_AU_EXPORT_PREFIX  "${PLUGIN_TARGET}AU")
-set(PLUGIN_LV2_URI           "https://hagenbarz.de/plugins/${PLUGIN_TARGET}")
-set(PLUGIN_LV2_CLASS         ModulatorPlugin)
+set(PLUGIN_IS_SYNTH             FALSE)
+set(PLUGIN_NEEDS_MIDI_INPUT     FALSE)
+set(PLUGIN_NEEDS_MIDI_OUTPUT    FALSE)
+set(PLUGIN_IS_MIDI_EFFECT       FALSE)
+set(PLUGIN_VST3_CATEGORIES      Fx Modulation)
+set(PLUGIN_AU_MAIN_TYPE         kAudioUnitType_Effect)
+set(PLUGIN_AU_EXPORT_PREFIX     "${PLUGIN_TARGET}AU")
+set(PLUGIN_LV2_URI              "https://hagenbarz.de/plugins/${PLUGIN_TARGET}")
+set(PLUGIN_LV2_CLASS            ModulatorPlugin)
+set(PLUGIN_GENERATE_JUCE_HEADER FALSE)
 
 set(PLUGIN_SOURCES
     Source/PluginProcessor.cpp
@@ -116,8 +118,15 @@ endif()
 set(PLUGIN_FORMATS "${PLUGIN_DEFAULT_FORMATS}" CACHE STRING "Plugin formats")
 
 set(_extra_plugin_args "")
-if(UNIX AND NOT APPLE AND DEFINED ENV{HOME} AND NOT DEFINED ENV{CI})
-    list(APPEND _extra_plugin_args VST3_COPY_DIR "$ENV{HOME}/.vst3/Haba the Jut")
+if(NOT DEFINED ENV{CI})
+    if(APPLE AND DEFINED ENV{HOME})
+        list(APPEND _extra_plugin_args VST3_COPY_DIR "$ENV{HOME}/Library/Audio/Plug-Ins/VST3/Haba the Jut")
+    elseif(UNIX AND DEFINED ENV{HOME})
+        list(APPEND _extra_plugin_args VST3_COPY_DIR "$ENV{HOME}/.vst3/Haba the Jut")
+    elseif(WIN32 AND DEFINED ENV{CommonProgramFiles})
+        file(TO_CMAKE_PATH "$ENV{CommonProgramFiles}" _win_common_files)
+        list(APPEND _extra_plugin_args VST3_COPY_DIR "${_win_common_files}/VST3/Haba the Jut")
+    endif()
 endif()
 
 juce_add_plugin(${PLUGIN_TARGET}
@@ -130,7 +139,7 @@ juce_add_plugin(${PLUGIN_TARGET}
     PLUGIN_MANUFACTURER_CODE    ${PLUGIN_MANUFACTURER_CODE}
     PLUGIN_CODE                 ${PLUGIN_CODE}
     PRODUCT_NAME                "${PLUGIN_PRODUCT_NAME}"
-    PLUGIN_NAME                 "${PLUGIN_PRODUCT_NAME}"
+    PLUGIN_NAME                 "${PLUGIN_PLUGIN_NAME}"
     DESCRIPTION                 "${PLUGIN_DESCRIPTION}"
     IS_SYNTH                    ${PLUGIN_IS_SYNTH}
     NEEDS_MIDI_INPUT            ${PLUGIN_NEEDS_MIDI_INPUT}
@@ -149,12 +158,18 @@ juce_add_plugin(${PLUGIN_TARGET}
     ${_extra_plugin_args}
 )
 
+if(PLUGIN_GENERATE_JUCE_HEADER)
+    juce_generate_juce_header(${PLUGIN_TARGET})
+endif()
+
 target_sources(${PLUGIN_TARGET}
     PRIVATE
         ${PLUGIN_SOURCES}
 )
 
-if(PLUGIN_AGGRESSIVE_OPT AND NOT MSVC)
+if(MSVC)
+    target_compile_options(${PLUGIN_TARGET} PRIVATE /utf-8)
+elseif(PLUGIN_AGGRESSIVE_OPT)
     target_compile_options(${PLUGIN_TARGET}
         PRIVATE
             -fno-math-errno
@@ -173,6 +188,7 @@ target_compile_definitions(${PLUGIN_TARGET}
         JUCE_VST3_CAN_REPLACE_VST2=0
         JUCE_STRICT_REFCOUNTEDPOINTER=1
         $<$<BOOL:${WIN32}>:NOMINMAX>
+        $<$<BOOL:${WIN32}>:_USE_MATH_DEFINES>
 )
 
 target_link_libraries(${PLUGIN_TARGET}
